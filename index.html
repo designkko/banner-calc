@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>실사출력·현수막 견적 계산기</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="app-header no-print">
+    <div class="container header-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">📐</div>
+        <div>
+          <h1>실사출력 · 현수막 견적 계산기</h1>
+          <p class="subtitle">소재별 단가 · 최소치수 · 가격/수량 할인 · 디자인비 · 합산 견적서</p>
+        </div>
+      </div>
+      <nav class="tabs" role="tablist">
+        <button class="tab-btn active" data-tab="calculator" role="tab" aria-selected="true">견적 계산기</button>
+        <button class="tab-btn" data-tab="compare" role="tab" aria-selected="false">소재별 비교</button>
+        <button class="tab-btn" data-tab="settings" role="tab" aria-selected="false">단가·할인 설정</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <!-- TAB 1: 견적 계산기 -->
+    <section id="tab-calculator" class="tab-panel active">
+      <div class="calc-layout">
+        <!-- 좌측 입력 폼 -->
+        <div class="calc-form-col no-print">
+          <div class="card">
+            <div class="card-header">
+              <h2>1. 소재 선택</h2>
+              <span class="badge" id="material-meta-badge">단가 1.05 · 최소 60cm · 최소금액 27,000원</span>
+            </div>
+            <div class="material-grid" id="material-grid"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2>2. 사이즈 & 수량</h2>
+              <div class="quick-sizes">
+                <button type="button" class="chip-btn" data-w="200" data-h="150">200×150</button>
+                <button type="button" class="chip-btn" data-w="300" data-h="200">300×200</button>
+                <button type="button" class="chip-btn" data-w="500" data-h="90">500×90</button>
+                <button type="button" class="chip-btn" data-w="60" data-h="180">배너 60×180</button>
+              </div>
+            </div>
+            <div class="form-row three-col">
+              <div class="field">
+                <label for="input-width">가로 (cm)</label>
+                <input type="number" id="input-width" min="1" step="1" value="200" />
+              </div>
+              <div class="field">
+                <label for="input-height">세로 (cm)</label>
+                <input type="number" id="input-height" min="1" step="1" value="150" />
+              </div>
+              <div class="field">
+                <label for="input-qty">수량 (매)</label>
+                <div class="qty-control">
+                  <button type="button" id="qty-minus" aria-label="수량 감소">−</button>
+                  <input type="number" id="input-qty" min="1" step="1" value="1" />
+                  <button type="button" id="qty-plus" aria-label="수량 증가">+</button>
+                </div>
+              </div>
+            </div>
+            <div class="size-hints" id="size-hints"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <h2>3. 마감방식 · 부자재 · 디자인비</h2>
+            </div>
+
+            <div class="form-row two-col">
+              <div class="field">
+                <label for="select-finishing">마감방식 <span class="hint">(수량별 적용)</span></label>
+                <select id="select-finishing"></select>
+              </div>
+              <div class="field">
+                <label for="select-accessory">부자재 <span class="hint">(주문당 1회)</span></label>
+                <select id="select-accessory"></select>
+              </div>
+            </div>
+
+            <div class="form-row two-col">
+              <div class="field">
+                <label for="select-design">디자인비 (편집비) <span class="hint">(품목당 1회)</span></label>
+                <select id="select-design"></select>
+              </div>
+              <div class="field">
+                <label for="input-design-custom">디자인비 금액 (원)</label>
+                <input type="number" id="input-design-custom" min="0" step="1000" value="0" />
+              </div>
+            </div>
+
+            <div class="form-row two-col">
+              <div class="field">
+                <label for="select-surcharge">추가 할증 옵션 <span class="hint">(선택)</span></label>
+                <select id="select-surcharge">
+                  <option value="0">없음 (0%)</option>
+                  <option value="10">비규격 폭 / 여백없는 열재단 (+10%)</option>
+                  <option value="20">정확한 사이즈 정밀재단 (+20%)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="input-memo">품목명 / 메모 <span class="hint">(견적서 표시용)</span></label>
+                <input type="text" id="input-memo" placeholder="예: 성탄절 포토존 현수막" />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 우측 실시간 계산 결과 & 장바구니 -->
+        <aside class="calc-summary-col">
+          <div class="card summary-card no-print">
+            <div class="summary-top">
+              <div>
+                <span class="summary-label">현재 품목 예상 금액 (VAT 포함)</span>
+                <div class="summary-price" id="live-total-price">0원</div>
+                <div class="summary-sub" id="live-vat-note">공급가액 0원 + 부가세 0원</div>
+              </div>
+              <button type="button" class="btn btn-primary" id="btn-add-cart">+ 견적 담기</button>
+            </div>
+
+            <div class="discount-pills" id="discount-pills"></div>
+
+            <details class="breakdown-box" open>
+              <summary>상세 산출 근거 보기</summary>
+              <dl class="breakdown-list" id="breakdown-list"></dl>
+            </details>
+          </div>
+
+          <div class="card cart-card">
+            <div class="card-header">
+              <h2>견적 장바구니 <span class="count-pill" id="cart-count">0</span></h2>
+              <div class="cart-header-actions no-print">
+                <button type="button" class="btn-text danger" id="btn-clear-cart">비우기</button>
+              </div>
+            </div>
+
+            <!-- 인쇄 전용 견적서 헤더 -->
+            <div class="print-only print-header">
+              <h1>견 적 서</h1>
+              <p id="print-date"></p>
+            </div>
+
+            <div id="cart-empty" class="empty-state">
+              품목을 설정한 뒤 <strong>+ 견적 담기</strong>를 누르면 여러 품목을 한 번에 합산하고 견적서로 복사/인쇄할 수 있습니다.
+            </div>
+
+            <div id="cart-list" class="cart-list"></div>
+
+            <div id="cart-footer" class="cart-footer hidden">
+              <div class="cart-total-row">
+                <span>합계 금액 (VAT 포함)</span>
+                <strong id="cart-grand-total">0원</strong>
+              </div>
+              <div class="cart-vat-row">
+                <span>공급가액 <span id="cart-supply">0원</span> · 부가세 <span id="cart-vat">0원</span></span>
+              </div>
+              <div class="cart-actions no-print">
+                <button type="button" class="btn btn-secondary" id="btn-copy-quote">📋 견적 텍스트 복사</button>
+                <button type="button" class="btn btn-outline" id="btn-print-quote">🖨️ 견적서 인쇄 / PDF</button>
+              </div>
+            </div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- TAB 2: 소재별 비교 -->
+    <section id="tab-compare" class="tab-panel">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>소재별 가격 한눈에 비교</h2>
+            <p class="muted" id="compare-subtitle">현재 입력한 사이즈와 수량 기준으로 모든 소재의 단가를 비교합니다.</p>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table" id="compare-table">
+            <thead>
+              <tr>
+                <th>소재명</th>
+                <th class="num">단가요율</th>
+                <th class="num">보정 치수</th>
+                <th class="num">기본가 (A)</th>
+                <th class="num">할인율</th>
+                <th class="num">1장 단가</th>
+                <th class="num">출력 소계</th>
+                <th class="num">최종 예상가</th>
+                <th class="center">선택</th>
+              </tr>
+            </thead>
+            <tbody id="compare-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: 단가·할인 설정 -->
+    <section id="tab-settings" class="tab-panel">
+      <div class="settings-toolbar card">
+        <div>
+          <h2>단가 · 할인율 커스텀 설정</h2>
+          <p class="muted">수정한 값은 브라우저(localStorage)에 자동 저장되며, JSON 파일로 백업·공유할 수 있습니다.</p>
+        </div>
+        <div class="toolbar-actions">
+          <button type="button" class="btn btn-outline" id="btn-export-json">JSON 내보내기</button>
+          <label class="btn btn-outline file-btn">
+            JSON 불러오기
+            <input type="file" id="input-import-json" accept=".json" hidden />
+          </label>
+          <button type="button" class="btn btn-danger-outline" id="btn-reset-defaults">주품 기본값 초기화</button>
+        </div>
+      </div>
+
+      <!-- 소재 설정 -->
+      <div class="card">
+        <div class="card-header">
+          <h3>소재별 단가요율 · 최소치수 · 최소금액</h3>
+          <button type="button" class="btn btn-sm btn-primary" id="btn-add-material">+ 소재 추가</button>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table edit-table">
+            <thead>
+              <tr>
+                <th>소재명</th>
+                <th class="num">단가요율 (cm²당 원)</th>
+                <th class="num">최소 치수 (cm)</th>
+                <th class="num">최소 금액 (원)</th>
+                <th class="num">최대 폭 (cm)</th>
+                <th>비고</th>
+                <th class="center">삭제</th>
+              </tr>
+            </thead>
+            <tbody id="settings-materials-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="settings-two-col">
+        <!-- 수량별 할인율 -->
+        <div class="card">
+          <div class="card-header">
+            <h3>수량별 할인율 (%)</h3>
+            <button type="button" class="btn btn-sm btn-outline" id="btn-add-qty-tier">+ 구간 추가</button>
+          </div>
+          <div class="table-wrap compact-scroll">
+            <table class="data-table edit-table">
+              <thead>
+                <tr>
+                  <th class="num">기준 수량 이상 (개)</th>
+                  <th class="num">할인율 (%)</th>
+                  <th class="center">삭제</th>
+                </tr>
+              </thead>
+              <tbody id="settings-qty-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 가격대별 할인율 -->
+        <div class="card">
+          <div class="card-header">
+            <h3>가격대별 할인율 (%)</h3>
+            <button type="button" class="btn btn-sm btn-outline" id="btn-add-price-tier">+ 구간 추가</button>
+          </div>
+          <div class="table-wrap compact-scroll">
+            <table class="data-table edit-table">
+              <thead>
+                <tr>
+                  <th class="num">기본가 A 이상 (원)</th>
+                  <th class="num">할인율 (%)</th>
+                  <th class="center">삭제</th>
+                </tr>
+              </thead>
+              <tbody id="settings-price-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-two-col">
+        <!-- 마감방식 설정 -->
+        <div class="card">
+          <div class="card-header">
+            <h3>마감방식 옵션 (수량 곱셈)</h3>
+            <button type="button" class="btn btn-sm btn-outline" id="btn-add-finishing">+ 옵션 추가</button>
+          </div>
+          <div class="table-wrap compact-scroll">
+            <table class="data-table edit-table">
+              <thead>
+                <tr>
+                  <th>옵션명</th>
+                  <th class="num">단가 (원)</th>
+                  <th class="center">삭제</th>
+                </tr>
+              </thead>
+              <tbody id="settings-finishing-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 부자재 & 디자인비 설정 -->
+        <div class="card">
+          <div class="card-header">
+            <h3>부자재 옵션 (주문당 1회)</h3>
+            <button type="button" class="btn btn-sm btn-outline" id="btn-add-accessory">+ 옵션 추가</button>
+          </div>
+          <div class="table-wrap compact-scroll">
+            <table class="data-table edit-table">
+              <thead>
+                <tr>
+                  <th>옵션명</th>
+                  <th class="num">금액 (원)</th>
+                  <th class="center">삭제</th>
+                </tr>
+              </thead>
+              <tbody id="settings-accessory-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h3>디자인비 프리셋 (품목당 1회)</h3>
+          <button type="button" class="btn btn-sm btn-outline" id="btn-add-design">+ 프리셋 추가</button>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table edit-table">
+            <thead>
+              <tr>
+                <th>항목명</th>
+                <th class="num">기본 금액 (원)</th>
+                <th class="center">삭제</th>
+              </tr>
+            </thead>
+            <tbody id="settings-design-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast no-print" role="status" aria-live="polite"></div>
+
+  <script src="defaults.js"></script>
+  <script src="calculator.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
