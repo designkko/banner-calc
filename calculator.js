@@ -1,4 +1,4 @@
-// 핵심 가격 계산 엔진 (주품디자인 원본 계산식 + 커스텀 디자인비/할증 지원)
+// 핵심 가격 계산 엔진 (소재별 사이즈·할인 계산식 + 커스텀 디자인비/할증 지원)
 window.BannerCalculator = (function () {
   function floorUnit(amount, unit) {
     if (!unit || unit <= 1) return Math.floor(amount);

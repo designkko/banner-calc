@@ -1,4 +1,4 @@
-// 주품디자인 원본 기준 기본 설정값 (언제든 UI에서 수정 및 초기화 가능)
+// 기본 설정값 (언제든 UI에서 수정 및 초기화 가능)
 window.DEFAULT_CONFIG = {
   currencyUnit: 1000, // 1,000원 단위 절사/올림
   materials: [

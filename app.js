@@ -879,10 +879,10 @@
     });
 
     els.btnResetDefaults.addEventListener('click', () => {
-      if (!confirm('모든 단가·할인율·옵션 설정을 주품디자인 기본값으로 초기화할까요?')) return;
+      if (!confirm('모든 단가·할인율·옵션 설정을 기본값으로 초기화할까요?')) return;
       state.config = deepClone(window.DEFAULT_CONFIG);
       onConfigMutated(true);
-      showToast('주품 기본값으로 초기화되었습니다.');
+      showToast('기본값으로 초기화되었습니다.');
     });
   }
 
