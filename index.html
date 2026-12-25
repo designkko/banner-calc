@@ -203,20 +203,61 @@
 
     <!-- TAB 3: 단가·할인 설정 -->
     <section id="tab-settings" class="tab-panel">
-      <div class="settings-toolbar card">
-        <div>
-          <h2>단가 · 할인율 커스텀 설정</h2>
-          <p class="muted">수정한 값은 브라우저(localStorage)에 자동 저장되며, JSON 파일로 백업·공유할 수 있습니다.</p>
-        </div>
-        <div class="toolbar-actions">
-          <button type="button" class="btn btn-outline" id="btn-export-json">JSON 내보내기</button>
-          <label class="btn btn-outline file-btn">
-            JSON 불러오기
-            <input type="file" id="input-import-json" accept=".json" hidden />
-          </label>
-          <button type="button" class="btn btn-danger-outline" id="btn-reset-defaults">주품 기본값 초기화</button>
-        </div>
+      <!-- 암호 잠금 화면 -->
+      <div id="settings-lock-screen" class="card lock-card">
+        <div class="lock-icon" aria-hidden="true">🔒</div>
+        <h2>단가 · 할인 설정 잠금</h2>
+        <p class="muted">설정을 보거나 수정하려면 관리자 암호를 입력해 주세요.</p>
+        <form id="settings-unlock-form" class="lock-form">
+          <input type="password" id="input-settings-pw" placeholder="암호 입력" autocomplete="current-password" required />
+          <button type="submit" class="btn btn-primary">잠금 해제</button>
+        </form>
+        <p id="settings-pw-error" class="lock-error hidden">암호가 올바르지 않습니다.</p>
       </div>
+
+      <!-- 잠금 해제 후 표시되는 설정 영역 -->
+      <div id="settings-content" class="hidden">
+        <div class="settings-toolbar card">
+          <div>
+            <h2>단가 · 할인율 커스텀 설정</h2>
+            <p class="muted">수정한 값은 브라우저(localStorage)에 자동 저장되며, JSON 파일로 백업·공유할 수 있습니다.</p>
+          </div>
+          <div class="toolbar-actions">
+            <button type="button" class="btn btn-outline" id="btn-change-pw">🔑 암호 변경</button>
+            <button type="button" class="btn btn-outline" id="btn-lock-settings">🔒 잠그기</button>
+            <button type="button" class="btn btn-outline" id="btn-export-json">JSON 내보내기</button>
+            <label class="btn btn-outline file-btn">
+              JSON 불러오기
+              <input type="file" id="input-import-json" accept=".json" hidden />
+            </label>
+            <button type="button" class="btn btn-danger-outline" id="btn-reset-defaults">주품 기본값 초기화</button>
+          </div>
+        </div>
+
+        <!-- 암호 변경 패널 (토글) -->
+        <div id="pw-change-panel" class="card pw-change-card hidden">
+          <div class="card-header">
+            <h3>관리자 암호 변경</h3>
+            <button type="button" class="btn-text" id="btn-close-pw-panel">닫기</button>
+          </div>
+          <form id="pw-change-form" class="form-row three-col">
+            <div class="field">
+              <label for="input-pw-current">현재 암호</label>
+              <input type="password" id="input-pw-current" required />
+            </div>
+            <div class="field">
+              <label for="input-pw-new">새 암호</label>
+              <input type="password" id="input-pw-new" required minlength="2" />
+            </div>
+            <div class="field pw-submit-field">
+              <label for="input-pw-confirm">새 암호 확인</label>
+              <div class="pw-confirm-row">
+                <input type="password" id="input-pw-confirm" required minlength="2" />
+                <button type="submit" class="btn btn-primary">저장</button>
+              </div>
+            </div>
+          </form>
+        </div>
 
       <!-- 소재 설정 -->
       <div class="card">
@@ -343,6 +384,7 @@
             <tbody id="settings-design-tbody"></tbody>
           </table>
         </div>
+      </div>
       </div>
     </section>
   </main>

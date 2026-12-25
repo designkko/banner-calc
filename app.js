@@ -1,6 +1,34 @@
 (function () {
   const STORAGE_KEY_CONFIG = 'banner_calc_config_v1';
   const STORAGE_KEY_CART = 'banner_calc_cart_v1';
+  const STORAGE_KEY_PW = 'banner_calc_pw_hash_v1';
+  const DEFAULT_PASSWORD = '1234';
+
+  function simpleHash(str) {
+    let h = 2166136261;
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return 'fnv_' + (h >>> 0).toString(16);
+  }
+
+  async function hashPassword(pw) {
+    const text = 'banner_calc_salt::' + String(pw);
+    if (window.crypto && window.crypto.subtle) {
+      const buf = await window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+      return Array.from(new Uint8Array(buf))
+        .map((b) => b.toString(16).padStart(2, '0'))
+        .join('');
+    }
+    return simpleHash(text);
+  }
+
+  async function getStoredPasswordHash() {
+    const saved = localStorage.getItem(STORAGE_KEY_PW);
+    if (saved) return saved;
+    return await hashPassword(DEFAULT_PASSWORD);
+  }
 
   function deepClone(obj) {
     return JSON.parse(JSON.stringify(obj));
@@ -76,7 +104,8 @@
     designId: null,
     designFee: 0,
     extraSurchargeRate: 0,
-    memo: ''
+    memo: '',
+    settingsUnlocked: false
   };
 
   function ensureSelections() {
@@ -143,6 +172,19 @@
     compareSubtitle: document.getElementById('compare-subtitle'),
     compareTbody: document.getElementById('compare-tbody'),
     // Settings
+    settingsLockScreen: document.getElementById('settings-lock-screen'),
+    settingsContent: document.getElementById('settings-content'),
+    settingsUnlockForm: document.getElementById('settings-unlock-form'),
+    inputSettingsPw: document.getElementById('input-settings-pw'),
+    settingsPwError: document.getElementById('settings-pw-error'),
+    btnChangePw: document.getElementById('btn-change-pw'),
+    btnLockSettings: document.getElementById('btn-lock-settings'),
+    pwChangePanel: document.getElementById('pw-change-panel'),
+    btnClosePwPanel: document.getElementById('btn-close-pw-panel'),
+    pwChangeForm: document.getElementById('pw-change-form'),
+    inputPwCurrent: document.getElementById('input-pw-current'),
+    inputPwNew: document.getElementById('input-pw-new'),
+    inputPwConfirm: document.getElementById('input-pw-confirm'),
     btnExportJson: document.getElementById('btn-export-json'),
     inputImportJson: document.getElementById('input-import-json'),
     btnResetDefaults: document.getElementById('btn-reset-defaults'),
@@ -554,6 +596,20 @@
     if (rerenderSettings) renderSettings();
   }
 
+  function updateSettingsLockUI() {
+    if (state.settingsUnlocked) {
+      els.settingsLockScreen.classList.add('hidden');
+      els.settingsContent.classList.remove('hidden');
+      renderSettings();
+    } else {
+      els.settingsLockScreen.classList.remove('hidden');
+      els.settingsContent.classList.add('hidden');
+      els.pwChangePanel.classList.add('hidden');
+      els.inputSettingsPw.value = '';
+      els.settingsPwError.classList.add('hidden');
+    }
+  }
+
   function switchTab(tabName) {
     els.tabBtns.forEach((btn) => {
       const active = btn.dataset.tab === tabName;
@@ -564,7 +620,10 @@
       panel.classList.toggle('active', panel.id === `tab-${tabName}`);
     });
     if (tabName === 'settings') {
-      renderSettings();
+      updateSettingsLockUI();
+      if (!state.settingsUnlocked) {
+        setTimeout(() => els.inputSettingsPw.focus(), 30);
+      }
     }
   }
 
@@ -691,6 +750,61 @@
       if (state.cart.length === 0) return;
       els.printDate.textContent = `발행일: ${new Date().toLocaleDateString('ko-KR')}`;
       window.print();
+    });
+
+    // Settings lock & password change
+    els.settingsUnlockForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const inputHash = await hashPassword(els.inputSettingsPw.value);
+      const storedHash = await getStoredPasswordHash();
+      if (inputHash === storedHash) {
+        state.settingsUnlocked = true;
+        els.settingsPwError.classList.add('hidden');
+        updateSettingsLockUI();
+        showToast('설정 잠금이 해제되었습니다.');
+      } else {
+        els.settingsPwError.classList.remove('hidden');
+        els.inputSettingsPw.select();
+      }
+    });
+
+    els.btnLockSettings.addEventListener('click', () => {
+      state.settingsUnlocked = false;
+      updateSettingsLockUI();
+      showToast('설정이 잠겼습니다.');
+    });
+
+    els.btnChangePw.addEventListener('click', () => {
+      els.pwChangePanel.classList.toggle('hidden');
+      if (!els.pwChangePanel.classList.contains('hidden')) {
+        els.pwChangeForm.reset();
+        els.inputPwCurrent.focus();
+      }
+    });
+
+    els.btnClosePwPanel.addEventListener('click', () => {
+      els.pwChangePanel.classList.add('hidden');
+    });
+
+    els.pwChangeForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const curHash = await hashPassword(els.inputPwCurrent.value);
+      const storedHash = await getStoredPasswordHash();
+      if (curHash !== storedHash) {
+        showToast('현재 암호가 일치하지 않습니다.');
+        els.inputPwCurrent.focus();
+        return;
+      }
+      if (els.inputPwNew.value !== els.inputPwConfirm.value) {
+        showToast('새 암호 확인이 일치하지 않습니다.');
+        els.inputPwConfirm.focus();
+        return;
+      }
+      const newHash = await hashPassword(els.inputPwNew.value);
+      localStorage.setItem(STORAGE_KEY_PW, newHash);
+      els.pwChangeForm.reset();
+      els.pwChangePanel.classList.add('hidden');
+      showToast('관리자 암호가 변경되었습니다.');
     });
 
     // Settings toolbar actions

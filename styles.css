@@ -725,6 +725,55 @@ select:focus {
 }
 
 /* Settings */
+.lock-card {
+  max-width: 420px;
+  margin: 48px auto;
+  text-align: center;
+  padding: 36px 28px;
+}
+
+.lock-icon {
+  width: 56px;
+  height: 56px;
+  margin: 0 auto 14px;
+  border-radius: 16px;
+  background: var(--primary-soft);
+  display: grid;
+  place-items: center;
+  font-size: 26px;
+}
+
+.lock-card h2 {
+  margin: 0;
+  font-size: 1.15rem;
+}
+
+.lock-form {
+  display: flex;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+.lock-form input {
+  flex: 1;
+}
+
+.lock-error {
+  margin: 10px 0 0;
+  color: var(--danger);
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+.pw-change-card {
+  border-left: 4px solid var(--primary);
+}
+
+.pw-confirm-row {
+  display: flex;
+  gap: 8px;
+}
+
 .settings-toolbar {
   display: flex;
   align-items: center;
