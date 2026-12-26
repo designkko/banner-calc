@@ -81,6 +81,8 @@ window.DEFAULT_CONFIG = {
     { id: 'wood_120', name: '각목+로프 (~120폭)', price: 6000 },
     { id: 'wood_150', name: '각목+로프 (~150폭)', price: 9000 },
     { id: 'wood_180', name: '각목+로프 (~180폭)', price: 12000 },
+    { id: 'fold_eyelet', name: '접어서 미싱 + 쇠고리 (접수 후 추가)', price: 4000 },
+    { id: 'fold_sew', name: '사방 접어서 미싱·봉미싱 (접수 후 추가)', price: 2000 },
     { id: 'rope_sew_s', name: '사방로프미싱 (15헤베 미만)', price: 18000 },
     { id: 'rope_sew_l', name: '사방로프미싱 (15헤베 이상)', price: 30000 },
     { id: 'rope_wood', name: '로프미싱 + 각목마감', price: 36000 }
